@@ -1,6 +1,6 @@
 import streamlit as st
 from backend import chatbot,retrieve_all_threads
-from langchain_core.messages import HumanMessage
+from langchain_core.messages import HumanMessage,AIMessage
 import uuid
 
 # utility functions
@@ -85,14 +85,13 @@ if user_input:
 
     #response=chatbot.invoke({'messages':[HumanMessage(content=user_input)]},config=CONFIG)
     #ai_message=response['messages'][-1].content
-    
     with st.chat_message('assistant'):
-        ai_message=st.write_stream(
-
-            message_chunk.content for message_chunk,metadata in chatbot.stream(
-                {'messages':[HumanMessage(content=user_input)]},
-                config={'configurable':{'thread_id':str(st.session_state['thread_id'])}},
-                stream_mode='messages'
+        with st.spinner("Thinking..."):
+            response = chatbot.invoke(
+                {'messages': [HumanMessage(content=user_input)]},
+                config=CONFIG
             )
-        )
-    st.session_state['message_history'].append({'role':'assistant','content':ai_message}) 
+            ai_message = response['messages'][-1].content
+            st.write(ai_message)
+
+    st.session_state['message_history'].append({'role': 'assistant', 'content': ai_message})
