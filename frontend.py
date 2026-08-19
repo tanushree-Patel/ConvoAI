@@ -1,5 +1,5 @@
 import streamlit as st
-from backend import chatbot
+from backend import chatbot,retrieve_all_threads
 from langchain_core.messages import HumanMessage
 import uuid
 
@@ -19,7 +19,8 @@ def add_thread(thread_id):
         st.session_state['chat_threads'].append(thread_id)
 
 def load_conversation(thread_id):
-    return chatbot.get_state(config={'configurable':{'thread_id':thread_id}}).values['messages']
+    state = chatbot.get_state(config={'configurable': {'thread_id': str(thread_id)}})
+    return state.values.get('messages', [])
 
 
 if 'message_history' not in st.session_state:
@@ -29,12 +30,20 @@ if 'thread_id' not in st.session_state:
     st.session_state['thread_id']=generate_thread_id()
 
 if 'chat_threads' not in st.session_state:
-    st.session_state['chat_threads']=[]
+    st.session_state['chat_threads']=retrieve_all_threads()
 
     add_thread(st.session_state['thread_id'])
 
 
-CONFIG={'configurable':{'thread_id':st.session_state['thread_id']}}
+#CONFIG={'configurable':{'thread_id':st.session_state['thread_id']}}
+CONFIG={
+    'configurable':{'thread_id':st.session_state['thread_id']},
+    'metadata':{
+        'thread_id':st.session_state['thread_id']
+    },
+    'run_name':'chat_turn' 
+    }
+
 #sidebar
 st.sidebar.title('Langgraph chatbot')
 
@@ -81,8 +90,9 @@ if user_input:
         ai_message=st.write_stream(
 
             message_chunk.content for message_chunk,metadata in chatbot.stream(
-            {'messages':[HumanMessage(content=user_input)]},config=CONFIG,
-            stream_mode='messages'
+                {'messages':[HumanMessage(content=user_input)]},
+                config={'configurable':{'thread_id':str(st.session_state['thread_id'])}},
+                stream_mode='messages'
             )
         )
     st.session_state['message_history'].append({'role':'assistant','content':ai_message}) 
